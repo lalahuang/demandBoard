@@ -1,0 +1,138 @@
+[
+  {
+    "id": "25fee9f3-255a-48c7-b01b-a190549260ee",
+    "action": "diagnostics.run",
+    "entityType": "source_accounts",
+    "entityId": null,
+    "detail": "更新 8 个平台诊断状态",
+    "createdAt": "2026-07-02T05:45:31.812Z"
+  },
+  {
+    "id": "00912b28-9f9d-4d24-b283-82ff82cc06af",
+    "action": "diagnostics.run",
+    "entityType": "source_accounts",
+    "entityId": null,
+    "detail": "更新 8 个平台诊断状态",
+    "createdAt": "2026-07-02T05:45:25.193Z"
+  },
+  {
+    "id": "b4c822a4-74ad-4f83-b98d-d05b84aa3320",
+    "action": "diagnostics.run",
+    "entityType": "source_accounts",
+    "entityId": null,
+    "detail": "更新 8 个平台诊断状态",
+    "createdAt": "2026-07-02T05:45:22.827Z"
+  },
+  {
+    "id": "2d7e04ac-17df-4847-8b10-914452e21e8c",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "2f56dfe5-e79c-415c-94db-7dbf780ce4a3",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:12.090Z"
+  },
+  {
+    "id": "6c8f5634-45f0-49c2-b59c-62af62142116",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "e278f394-e994-47f2-942f-aae49aa0e717",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:11.725Z"
+  },
+  {
+    "id": "e5ea298e-72a4-4117-9620-cac4142774b7",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "cf4adf9a-96e2-4c84-bd5a-ce000c088bca",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:11.512Z"
+  },
+  {
+    "id": "73e6c7b9-42de-46af-ba8d-ef753b92f673",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "691e6de2-2942-452f-8134-f2e23357c0ff",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:11.003Z"
+  },
+  {
+    "id": "5dcc390a-6824-48a8-8201-0f3cc03a96fd",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "b75e6fee-d674-4fb8-9a57-8b91f3570f2f",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:10.161Z"
+  },
+  {
+    "id": "d5a4556b-ff52-4114-adfe-4651adc7dd7b",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "900f9a01-258c-497b-a55e-2853a5397e00",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:08.987Z"
+  },
+  {
+    "id": "49bff426-1bd5-4216-b969-946ba2c01f8e",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "b5bd7753-4ca1-4b1c-a111-40e5efe136d4",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:45:06.139Z"
+  },
+  {
+    "id": "0589e038-ab60-441e-b2ea-c78f5f4bca47",
+    "action": "diagnostics.run",
+    "entityType": "source_accounts",
+    "entityId": null,
+    "detail": "更新 8 个平台诊断状态",
+    "createdAt": "2026-07-02T05:44:45.383Z"
+  },
+  {
+    "id": "68d9443e-a9e9-4504-a498-aef6b85cd170",
+    "action": "analysis.run",
+    "entityType": "analysis_reports",
+    "entityId": "00cab942-cabc-453d-b610-47a63eb4accc",
+    "detail": "生成分析报告：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:44:30.191Z"
+  },
+  {
+    "id": "e0b27e99-a7f0-48dc-895e-9928f9db25a3",
+    "action": "clusters.create",
+    "entityType": "demand_clusters",
+    "entityId": "43882a27-0d04-497f-982c-1991eb3fa014",
+    "detail": "聚类需求：看板组织能力",
+    "createdAt": "2026-07-02T05:44:30.188Z"
+  },
+  {
+    "id": "57bfc67d-3f65-4e04-b3c1-a5461920703f",
+    "action": "demands.create",
+    "entityType": "demand_items",
+    "entityId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "detail": "原始证据转需求：支持看板分组与自定义排序",
+    "createdAt": "2026-07-02T05:44:30.185Z"
+  },
+  {
+    "id": "d28edbca-c6ec-4a5e-9022-d72ebad0457e",
+    "action": "jobs.complete",
+    "entityType": "collection_jobs",
+    "entityId": "ae7d7107-cfe5-4ad6-b7de-066e1484e11b",
+    "detail": "采集完成，新增 2 条原始证据",
+    "createdAt": "2026-07-02T05:44:30.183Z"
+  },
+  {
+    "id": "bcc5d6b0-7a5c-419a-b229-72be9b78f16b",
+    "action": "sources.create",
+    "entityType": "sources",
+    "entityId": "7c1d4fe7-f2a1-48c4-84fe-e2b0b41e5945",
+    "detail": "创建需求雷达：AI 编程工具需求雷达",
+    "createdAt": "2026-07-02T05:44:30.177Z"
+  },
+  {
+    "id": "aa4db0f2-6581-4f63-8f85-904e486f84fb",
+    "action": "diagnostics.run",
+    "entityType": "source_accounts",
+    "entityId": null,
+    "detail": "更新 8 个平台诊断状态",
+    "createdAt": "2026-07-02T05:44:30.174Z"
+  }
+]

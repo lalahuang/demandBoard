@@ -1,0 +1,40 @@
+[
+  {
+    "id": "d4dc27cc-0c45-40dd-951a-f996bded8f78",
+    "sourceId": "7c1d4fe7-f2a1-48c4-84fe-e2b0b41e5945",
+    "jobId": "ae7d7107-cfe5-4ad6-b7de-066e1484e11b",
+    "platform": "github",
+    "platformItemId": "gh-4321",
+    "url": "https://github.com/example/product/issues/4321",
+    "title": "支持看板分组与自定义排序",
+    "body": "当团队看板数量增多时，用户希望按团队、版本或主题分组，并保留自己的排序方式。",
+    "author": "pm-user",
+    "heatScore": 92,
+    "commentSummary": "36 条评论集中在分组、排序和权限边界",
+    "rawJson": {
+      "source": "seed",
+      "reactions": 48
+    },
+    "collectedAt": "2026-07-02T05:44:30.182Z",
+    "linkedDemandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa"
+  },
+  {
+    "id": "e94b04b0-2978-4103-8892-99cbc9320dda",
+    "sourceId": "7c1d4fe7-f2a1-48c4-84fe-e2b0b41e5945",
+    "jobId": "ae7d7107-cfe5-4ad6-b7de-066e1484e11b",
+    "platform": "v2ex",
+    "platformItemId": "v2ex-7788",
+    "url": "https://www.v2ex.com/t/7788",
+    "title": "看板太多不好找，希望能有文件夹或分组",
+    "body": "需求池和路线图卡片积累后，团队需要更明确的分组、过滤和排序能力。",
+    "author": "v2exer",
+    "heatScore": 76,
+    "commentSummary": "用户更关心快速定位和跨版本管理",
+    "rawJson": {
+      "source": "seed",
+      "replies": 21
+    },
+    "collectedAt": "2026-07-02T05:44:30.182Z",
+    "linkedDemandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa"
+  }
+]

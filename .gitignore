@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-electron/
+release/
+
+# Generated portable Agent-Reach runtime. Recreate with:
+# npm run agent-reach:prepare
+resources/agent-reach-runtime/python/
+resources/agent-reach-runtime/.downloads/
+resources/agent-reach-runtime/agent-reach.cmd
+resources/agent-reach-runtime/runtime-manifest.json
+
+DemandBoard-evidence-1782971194347.zip

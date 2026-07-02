@@ -1,0 +1,154 @@
+[
+  {
+    "id": "2f56dfe5-e79c-415c-94db-7dbf780ce4a3",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:12.089Z"
+  },
+  {
+    "id": "e278f394-e994-47f2-942f-aae49aa0e717",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:11.725Z"
+  },
+  {
+    "id": "cf4adf9a-96e2-4c84-bd5a-ce000c088bca",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:11.511Z"
+  },
+  {
+    "id": "691e6de2-2942-452f-8134-f2e23357c0ff",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:11.003Z"
+  },
+  {
+    "id": "b75e6fee-d674-4fb8-9a57-8b91f3570f2f",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:10.161Z"
+  },
+  {
+    "id": "900f9a01-258c-497b-a55e-2853a5397e00",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:08.987Z"
+  },
+  {
+    "id": "b5bd7753-4ca1-4b1c-a111-40e5efe136d4",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 83,
+    "feasibilityScore": 48,
+    "complexityScore": 54,
+    "riskScore": 22,
+    "dependencies": [
+      "数据模型变更",
+      "前端工作流交互",
+      "验收口径确认"
+    ],
+    "nextStep": "进入需求评审并补充验收标准",
+    "recommendation": "建议围绕「支持看板分组与自定义排序」做小步 MVP，先验证核心用户路径，再扩展自动化能力。",
+    "promptVersion": "demand-analysis-v1",
+    "model": "gpt-4o-mini (mastra local workflow)",
+    "createdAt": "2026-07-02T05:45:06.139Z"
+  },
+  {
+    "id": "00cab942-cabc-453d-b610-47a63eb4accc",
+    "demandId": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "demandTitle": "支持看板分组与自定义排序",
+    "valueScore": 82,
+    "feasibilityScore": 76,
+    "complexityScore": 58,
+    "riskScore": 18,
+    "dependencies": [
+      "前端拖拽交互",
+      "排序持久化",
+      "路线图过滤器"
+    ],
+    "nextStep": "进入需求评审，确认分组维度和排序规则",
+    "recommendation": "建议先实现团队级分组与手动排序，后续再扩展智能分组。",
+    "promptVersion": "seed-v1",
+    "model": "gpt-4o-mini",
+    "createdAt": "2026-07-02T05:44:30.191Z"
+  }
+]

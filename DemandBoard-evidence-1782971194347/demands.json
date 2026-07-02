@@ -1,0 +1,21 @@
+[
+  {
+    "id": "97c8d3fb-99a3-4b07-9a27-3ff81abdfcaa",
+    "title": "支持看板分组与自定义排序",
+    "problem": "当需求和路线图卡片变多后，用户难以按团队、版本或主题快速定位。",
+    "scenario": "产品负责人每周梳理路线图时，需要按版本和团队筛选候选需求，并保留评审排序。",
+    "tags": [
+      "看板",
+      "协作",
+      "排序"
+    ],
+    "status": "candidate",
+    "priority": "P1",
+    "evidenceCount": 2,
+    "clusterId": "43882a27-0d04-497f-982c-1991eb3fa014",
+    "roadmapVersion": null,
+    "owner": null,
+    "createdAt": "2026-07-02T05:44:30.185Z",
+    "updatedAt": "2026-07-02T05:44:30.188Z"
+  }
+]
