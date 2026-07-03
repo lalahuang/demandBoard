@@ -1,5 +1,7 @@
 import type { DemandBoardApi } from '../shared/api'
 import type {
+  AgentReachConfigInput,
+  AgentReachPlatformInstallInput,
   AnalysisReport,
   CollectionJob,
   CreateDemandInput,
@@ -30,9 +32,35 @@ const browserFallback: DemandBoardApi = {
   installAgentReach: async () => ({
     installed: false,
     doctorOk: false,
-    commandLog: ['浏览器预览模式不会执行 pip install，请使用桌面端的一键安装。'],
+    commandLog: ['浏览器预览模式不会执行 Agent-Reach install，请使用桌面端的一键安装。'],
     message: '浏览器预览模式不可安装。',
   }),
+  installAgentReachPlatform: async (_input: AgentReachPlatformInstallInput) => {
+    const { createBrowserSummary } = await import('../browserFallback')
+    return {
+      installed: false,
+      doctorOk: false,
+      commandLog: ['浏览器预览模式不会执行平台 backend 安装，请使用桌面端。'],
+      message: '浏览器预览模式不可安装平台工具。',
+      dashboard: createBrowserSummary(),
+    }
+  },
+  configureAgentReach: async (_input: AgentReachConfigInput) => ({
+    installed: false,
+    doctorOk: false,
+    commandLog: ['浏览器预览模式不会写入本机 Agent-Reach 配置，请使用桌面端自动配置。'],
+    message: '浏览器预览模式不可配置。',
+  }),
+  runAgentReachDoctor: async () => {
+    const { createBrowserSummary } = await import('../browserFallback')
+    return {
+      installed: false,
+      doctorOk: false,
+      commandLog: ['$ agent-reach doctor --json', '浏览器预览模式无法运行本机 doctor，请使用桌面端。'],
+      message: '浏览器预览模式不可运行 doctor。',
+      dashboard: createBrowserSummary(),
+    }
+  },
   runDiagnostics: async () => {
     const { createBrowserSummary } = await import('../browserFallback')
     return createBrowserSummary()

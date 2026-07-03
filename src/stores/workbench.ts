@@ -4,7 +4,10 @@ import { modules as workbenchModules, type ModuleKey } from '../data'
 import { demandBoardApi } from '../services/api'
 import type { SearchResult } from '../shared/api'
 import type {
+  AgentReachConfigInput,
   AgentReachInstallResult,
+  AgentReachPlatformInstallInput,
+  AgentReachRunResult,
   CreateSourceInput,
   DashboardSummary,
   DemandItem,
@@ -24,6 +27,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const searchQuery = ref('')
   const searchResults = ref<SearchResult | null>(null)
   const agentReachInstall = ref<AgentReachInstallResult | null>(null)
+  const agentReachDoctorRun = ref<AgentReachRunResult | null>(null)
   const navigationModules = computed(() => workbenchModules)
 
   const activeModule = computed(() => {
@@ -65,14 +69,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
       diagnostics: [
         { label: '可用平台', value: `${accounts.value.filter((item) => item.diagnosticStatus === 'available').length}`, hint: '来自 Agent-Reach doctor', tone: 'ok' },
         { label: '需登录', value: `${accounts.value.filter((item) => item.diagnosticStatus === 'needs_login').length}`, hint: '建议使用专用小号', tone: 'warn' },
-        { label: '异常平台', value: `${accounts.value.filter((item) => item.diagnosticStatus === 'failed').length}`, hint: '查看修复建议', tone: 'danger' },
-        { label: '最近日志', value: `${auditLogs.value.length}`, hint: '审计记录', tone: 'muted' },
-      ],
-      login: [
         { label: '已认证', value: `${accounts.value.filter((item) => item.loginStatus === 'authenticated').length}`, hint: '不托管 Cookie', tone: 'ok' },
-        { label: '缺少登录', value: `${accounts.value.filter((item) => item.loginStatus === 'missing').length}`, hint: '需浏览器登录态', tone: 'warn' },
-        { label: '匿名可用', value: `${accounts.value.filter((item) => item.loginStatus === 'anonymous').length}`, hint: '低凭据来源', tone: 'ok' },
-        { label: '过期', value: `${accounts.value.filter((item) => item.loginStatus === 'expired').length}`, hint: '需重连', tone: 'danger' },
+        { label: '异常平台', value: `${accounts.value.filter((item) => item.diagnosticStatus === 'failed').length}`, hint: '查看修复建议', tone: 'danger' },
       ],
       radar: [
         { label: '来源规则', value: `${sources.value.length}`, hint: '需求雷达', tone: 'ok' },
@@ -191,6 +189,14 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     dashboard.value = await withAction('平台诊断', () => demandBoardApi.runDiagnostics())
   }
 
+  async function runAgentReachDoctor() {
+    const result = await withAction('运行 Agent-Reach doctor', () => demandBoardApi.runAgentReachDoctor())
+    agentReachDoctorRun.value = result
+    agentReachInstall.value = result
+    dashboard.value = result.dashboard
+    return result
+  }
+
   async function checkAgentReach() {
     agentReachInstall.value = await withAction('检测 Agent-Reach', () => demandBoardApi.checkAgentReach())
   }
@@ -198,6 +204,21 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   async function installAgentReach() {
     agentReachInstall.value = await withAction('安装 Agent-Reach', () => demandBoardApi.installAgentReach())
     dashboard.value = await demandBoardApi.runDiagnostics()
+  }
+
+  async function installAgentReachPlatform(input: AgentReachPlatformInstallInput) {
+    const result = await withAction('安装平台后端', () => demandBoardApi.installAgentReachPlatform(input))
+    agentReachDoctorRun.value = result
+    agentReachInstall.value = result
+    dashboard.value = result.dashboard
+    return result
+  }
+
+  async function configureAgentReach(input: AgentReachConfigInput) {
+    const result = await withAction('配置 Agent-Reach 登录态', () => demandBoardApi.configureAgentReach(input))
+    agentReachInstall.value = result
+    dashboard.value = await demandBoardApi.runDiagnostics()
+    return result
   }
 
   async function createSource() {
@@ -304,6 +325,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     activeKey,
     activeModule,
     activeMetrics,
+    agentReachDoctorRun,
     agentReachInstall,
     accounts,
     activeDemand,
@@ -319,6 +341,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     createClusterFromTopDemands,
     createDemandFromRaw,
     createSource,
+    configureAgentReach,
     checkAgentReach,
     jobs,
     llmSettings,
@@ -333,9 +356,11 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     roadmapColumns,
     runSearch,
     runAnalysis,
+    runAgentReachDoctor,
     runCollection,
     runDiagnostics,
     installAgentReach,
+    installAgentReachPlatform,
     saveConstraints,
     saveLlmSettings,
     searchQuery,

@@ -94,6 +94,29 @@ const registerIpc = () => {
   ipcMain.handle('dashboard:get', () => refresh())
   ipcMain.handle('agentReach:check', () => agentReach.checkInstall())
   ipcMain.handle('agentReach:install', () => agentReach.install())
+  ipcMain.handle('agentReach:installPlatform', async (_event, input: Parameters<DemandBoardApi['installAgentReachPlatform']>[0]) => {
+    const result = await agentReach.installPlatform(input)
+    requireDb().upsertAccounts(result.accounts)
+    return {
+      installed: result.installed,
+      doctorOk: result.doctorOk,
+      commandLog: result.commandLog,
+      message: result.message,
+      dashboard: refresh(),
+    }
+  })
+  ipcMain.handle('agentReach:configure', (_event, input: Parameters<DemandBoardApi['configureAgentReach']>[0]) => agentReach.configure(input))
+  ipcMain.handle('agentReach:doctor', async () => {
+    const result = await agentReach.doctorWithLog()
+    requireDb().upsertAccounts(result.accounts)
+    return {
+      installed: result.installed,
+      doctorOk: result.doctorOk,
+      commandLog: result.commandLog,
+      message: result.message,
+      dashboard: refresh(),
+    }
+  })
 
   ipcMain.handle('diagnostics:run', async () => {
     const accounts = await agentReach.doctor()

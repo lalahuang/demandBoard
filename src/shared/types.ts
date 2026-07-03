@@ -10,7 +10,7 @@ export type Platform =
   | 'rss'
   | 'web'
 
-export type SourceAccountStatus = 'available' | 'needs_login' | 'needs_install' | 'rate_limited' | 'failed'
+export type SourceAccountStatus = 'unknown' | 'available' | 'needs_login' | 'needs_install' | 'rate_limited' | 'failed'
 export type SourceStatus = 'enabled' | 'paused' | 'draft'
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
 export type DemandStatus = 'candidate' | 'reviewing' | 'planned' | 'in_progress' | 'shipped' | 'rejected'
@@ -204,5 +204,21 @@ export type AgentReachInstallResult = {
   doctorOk: boolean
   commandLog: string[]
   message: string
+}
+
+export type AgentReachRunResult = AgentReachInstallResult & {
+  dashboard: DashboardSummary
+}
+
+export type AgentReachConfigInput = {
+  platform: Platform
+  browser?: string
+  cookie?: string
+  proxy?: string
+  groqKey?: string
+}
+
+export type AgentReachPlatformInstallInput = {
+  platform: Platform
 }
 

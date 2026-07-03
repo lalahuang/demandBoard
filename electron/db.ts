@@ -70,6 +70,7 @@ export class DemandBoardDatabase {
     }
 
     this.migrate()
+    this.resetLegacySeededAccountStatuses()
     this.seed()
     this.persist()
   }
@@ -614,16 +615,15 @@ export class DemandBoardDatabase {
     const seeded = this.queryOne<{ count: number }>('SELECT COUNT(*) AS count FROM source_accounts').count > 0
     if (seeded) return
 
-    const timestamp = now()
     const accounts: SourceAccount[] = [
-      { id: 'github', platform: 'github', displayName: 'GitHub', diagnosticStatus: 'available', loginStatus: 'anonymous', currentBackend: 'gh CLI', lastCheckedAt: timestamp, fixHint: '登录 GitHub 可提高速率并读取私有仓库' },
-      { id: 'rss', platform: 'rss', displayName: 'RSS', diagnosticStatus: 'available', loginStatus: 'anonymous', currentBackend: 'feedparser', lastCheckedAt: timestamp, fixHint: '无需登录' },
-      { id: 'web', platform: 'web', displayName: '网页/全网搜索', diagnosticStatus: 'available', loginStatus: 'anonymous', currentBackend: 'Jina Reader / Exa', lastCheckedAt: timestamp, fixHint: '配置 Exa 可解锁全网语义搜索' },
-      { id: 'v2ex', platform: 'v2ex', displayName: 'V2EX', diagnosticStatus: 'available', loginStatus: 'anonymous', currentBackend: '公开接口', lastCheckedAt: timestamp, fixHint: '无需登录' },
-      { id: 'x', platform: 'x', displayName: 'X / Twitter', diagnosticStatus: 'needs_login', loginStatus: 'missing', currentBackend: 'Agent-Reach route', lastCheckedAt: null, fixHint: '使用专用小号完成浏览器登录态配置' },
-      { id: 'reddit', platform: 'reddit', displayName: 'Reddit', diagnosticStatus: 'needs_login', loginStatus: 'missing', currentBackend: 'OpenCLI / rdt-cli', lastCheckedAt: null, fixHint: '桌面端建议通过 OpenCLI 复用 Chrome 登录态' },
-      { id: 'xiaohongshu', platform: 'xiaohongshu', displayName: '小红书', diagnosticStatus: 'needs_login', loginStatus: 'missing', currentBackend: 'OpenCLI', lastCheckedAt: null, fixHint: '使用专用小号登录并限制采集频率' },
-      { id: 'bilibili', platform: 'bilibili', displayName: 'B站', diagnosticStatus: 'available', loginStatus: 'anonymous', currentBackend: 'bili-cli', lastCheckedAt: timestamp, fixHint: '字幕能力可能需要 OpenCLI 或转录配置' },
+      { id: 'github', platform: 'github', displayName: 'GitHub', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'rss', platform: 'rss', displayName: 'RSS', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'web', platform: 'web', displayName: '网页/全网搜索', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'v2ex', platform: 'v2ex', displayName: 'V2EX', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'x', platform: 'x', displayName: 'X / Twitter', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'reddit', platform: 'reddit', displayName: 'Reddit', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'xiaohongshu', platform: 'xiaohongshu', displayName: '小红书', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
+      { id: 'bilibili', platform: 'bilibili', displayName: 'B站', diagnosticStatus: 'unknown', loginStatus: 'missing', currentBackend: 'Agent-Reach doctor', lastCheckedAt: null, fixHint: '运行 Agent-Reach doctor 获取真实状态' },
     ]
     this.upsertAccounts(accounts)
 
@@ -694,6 +694,34 @@ export class DemandBoardDatabase {
       promptVersion: 'seed-v1',
       model: this.getLlmSettings().model,
     })
+  }
+
+  private resetLegacySeededAccountStatuses() {
+    const legacyHints = [
+      '登录 GitHub 可提高速率并读取私有仓库',
+      '无需登录',
+      '配置 Exa 可解锁全网语义搜索',
+      '使用专用小号完成浏览器登录态配置',
+      '桌面端建议通过 OpenCLI 复用 Chrome 登录态',
+      '使用专用小号登录并限制采集频率',
+      '字幕能力可能需要 OpenCLI 或转录配置',
+      '安装 gh CLI 并登录可提升速率；公开仓库可匿名采集。',
+      'V2EX 热门与节点内容可匿名读取。',
+      'RSS 无需登录，检查源 URL 是否可访问。',
+      '网页读取可使用 Jina Reader；全网搜索建议配置 Exa。',
+      'B站搜索可匿名使用 bili-cli，字幕可能需要额外登录或转录配置。',
+    ]
+    const placeholders = legacyHints.map(() => '?').join(', ')
+    this.run(
+      `UPDATE source_accounts
+       SET diagnosticStatus = 'unknown',
+           loginStatus = 'missing',
+           currentBackend = 'Agent-Reach doctor',
+           lastCheckedAt = NULL,
+           fixHint = '运行 Agent-Reach doctor 获取真实状态'
+       WHERE fixHint IN (${placeholders})`,
+      legacyHints,
+    )
   }
 
   private get connection() {

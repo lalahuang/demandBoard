@@ -25,7 +25,6 @@ export type Evidence = {
 
 export type ModuleKey =
   | 'diagnostics'
-  | 'login'
   | 'radar'
   | 'jobs'
   | 'intake'
@@ -53,15 +52,15 @@ export const modules: WorkbenchModule[] = [
   {
     key: 'diagnostics',
     index: '01',
-    title: '诊断指挥台',
-    navLabel: '诊断指挥台',
-    subtitle: '检查 Agent-Reach、平台后端、登录态、限流和采集链路。',
+    title: '平台登录与诊断指挥台',
+    navLabel: '登录诊断',
+    subtitle: '统一检查 Agent-Reach doctor 状态、登录态、限流和采集链路，并完成本机自动配置。',
     prototype: asset('01-diagnostics-command-center.png'),
     metrics: [
       { label: '总健康度', value: '98.6%', hint: '较昨日 +1.2%', tone: 'ok' },
       { label: '可用平台', value: '7/8', hint: '全网搜索待修复', tone: 'warn' },
-      { label: '采集延迟', value: '2.34s', hint: '平均响应', tone: 'ok' },
-      { label: '失败任务', value: '3', hint: '需人工确认', tone: 'danger' },
+      { label: '已认证', value: '6', hint: '2 个无需登录', tone: 'ok' },
+      { label: '待配置', value: '2', hint: '可自动写入本机配置', tone: 'warn' },
     ],
     rows: [
       { name: 'GitHub', source: 'gh-02 华东', status: '已登录', score: '99.1%', action: '详情', tone: 'ok' },
@@ -71,42 +70,15 @@ export const modules: WorkbenchModule[] = [
     ],
     evidence: [
       { title: 'Token 有效，剩余 3 小时 42 分', source: 'X 平台', meta: '认证检查', tone: 'ok' },
-      { title: '最近 15 分钟错误率 1.27%', source: '采集后端', meta: '限流检查', tone: 'warn' },
-      { title: 'Agent-Reach doctor 完成', source: '本机', meta: '15:42:31', tone: 'ok' },
+      { title: '最近 15 分钟错误率 1.27%', source: '采集链路', meta: '限流检查', tone: 'warn' },
+      { title: 'Agent-Reach doctor 完成，登录态只保存在本机', source: '本机', meta: '15:42:31', tone: 'ok' },
     ],
-    detailTitle: 'X 平台详情',
-    detailItems: ['登录态正常', '采集端点可用', '最近错误集中在搜索接口', '建议降低采集频率到每分钟 12 次'],
-  },
-  {
-    key: 'login',
-    index: '02',
-    title: '平台登录配置',
-    navLabel: '平台登录',
-    subtitle: '引导用户完成本机浏览器登录态复用和安全验证。',
-    prototype: asset('02-platform-login-config.png'),
-    metrics: [
-      { label: '已配置平台', value: '6', hint: '2 个无需登录', tone: 'ok' },
-      { label: '高风险凭据', value: '1', hint: '建议换小号', tone: 'warn' },
-      { label: '本地凭据库', value: '12.4MB', hint: '未入业务库', tone: 'ok' },
-      { label: '待验证', value: '2', hint: 'Reddit、X', tone: 'warn' },
-    ],
-    rows: [
-      { name: 'GitHub', source: '浏览器登录', status: '成功', score: '低风险', action: '验证', tone: 'ok' },
-      { name: 'Reddit', source: 'Chrome 本机', status: '未登录', score: '中风险', action: '去登录', tone: 'warn' },
-      { name: '小红书', source: 'Chrome 本机', status: '成功', score: '高风险', action: '检查', tone: 'warn' },
-      { name: 'RSS', source: '无需登录', status: '可用', score: '无风险', action: '测试', tone: 'ok' },
-    ],
-    evidence: [
-      { title: '凭据只保存在本机目录', source: '安全策略', meta: '默认开启', tone: 'ok' },
-      { title: '建议使用专用小号进行采集', source: '风险提示', meta: '强提醒', tone: 'warn' },
-      { title: '支持一键清除所有平台状态', source: '本地控制', meta: '可恢复', tone: 'ok' },
-    ],
-    detailTitle: '小红书登录引导',
-    detailItems: ['打开本机浏览器', '确认使用专用小号', '复用浏览器登录态', '运行验证并保存状态'],
+    detailTitle: 'X 平台登录诊断',
+    detailItems: ['登录态正常', '采集端点可用', '凭据由 Agent-Reach 保存在本机目录', '最近错误集中在搜索接口', '建议降低采集频率到每分钟 12 次'],
   },
   {
     key: 'radar',
-    index: '03',
+    index: '02',
     title: '需求雷达创建器',
     navLabel: '需求雷达',
     subtitle: '把平台、关键词、仓库、话题、创作者和频率组合成采集规则。',
@@ -133,7 +105,7 @@ export const modules: WorkbenchModule[] = [
   },
   {
     key: 'jobs',
-    index: '04',
+    index: '03',
     title: '采集任务控制台',
     navLabel: '采集任务',
     subtitle: '监控本地采集队列、实时日志、失败原因和解析结果。',
@@ -160,7 +132,7 @@ export const modules: WorkbenchModule[] = [
   },
   {
     key: 'intake',
-    index: '05',
+    index: '04',
     title: '需求入池工作台',
     navLabel: '需求入池',
     subtitle: '把外部证据转化为结构化需求，并提供聚类、合并和标记无效。',
@@ -187,7 +159,7 @@ export const modules: WorkbenchModule[] = [
   },
   {
     key: 'analysis',
-    index: '06',
+    index: '05',
     title: 'AI 可开发性分析台',
     navLabel: 'AI 分析',
     subtitle: '基于证据、项目约束和已有能力，判断需求价值与开发可行性。',
@@ -214,7 +186,7 @@ export const modules: WorkbenchModule[] = [
   },
   {
     key: 'roadmap',
-    index: '07',
+    index: '06',
     title: '路线图看板',
     navLabel: '路线图',
     subtitle: '把确认后的需求推进到评审、规划、开发、上线或拒绝。',
@@ -241,7 +213,7 @@ export const modules: WorkbenchModule[] = [
   },
   {
     key: 'settings',
-    index: '08',
+    index: '07',
     title: '设置与导出',
     navLabel: '设置导出',
     subtitle: '管理项目约束、模型配置、本地存储、安全备份和导出中心。',

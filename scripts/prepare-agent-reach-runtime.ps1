@@ -33,6 +33,18 @@ function Invoke-NativeChecked {
   }
 }
 
+function Resolve-NpmCommand {
+  $candidates = @("npm.cmd", "npm")
+  foreach ($candidate in $candidates) {
+    $command = Get-Command $candidate -ErrorAction SilentlyContinue
+    if ($command) {
+      return $command.Source
+    }
+  }
+
+  throw "npm was not found in PATH. Install Node.js LTS before preparing Agent-Reach OpenCLI backend."
+}
+
 New-Item -ItemType Directory -Force -Path $runtimePath | Out-Null
 New-Item -ItemType Directory -Force -Path $downloadsDir | Out-Null
 
@@ -108,6 +120,13 @@ $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path $manifestPath -Encoding 
 
 Write-Step "Verifying bundled Agent-Reach"
 Invoke-NativeChecked -FilePath $agentReachCmd -Arguments @("--version") -FailureMessage "Bundled Agent-Reach verification failed."
+
+Write-Step "Installing OpenCLI npm package for bundled backend"
+$npmCommand = Resolve-NpmCommand
+Invoke-NativeChecked -FilePath $npmCommand -Arguments @("install", "-g", "@jackwener/opencli") -FailureMessage "Failed to install OpenCLI npm package."
+
+Write-Step "Installing bundled common Agent-Reach backends"
+Invoke-NativeChecked -FilePath $agentReachCmd -Arguments @("install", "--env=auto", "--channels", "opencli") -FailureMessage "Failed to install OpenCLI common backend."
 
 Write-Step "Runtime ready at $runtimePath"
 

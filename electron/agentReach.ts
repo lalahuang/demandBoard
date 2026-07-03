@@ -1,18 +1,22 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { XMLParser } from 'fast-xml-parser'
-import type { AgentReachInstallResult, Platform, RawItem, SourceAccount, SourceRule } from '../src/shared/types.js'
+import type { AgentReachConfigInput, AgentReachInstallResult, AgentReachPlatformInstallInput, Platform, RawItem, SourceAccount, SourceRule } from '../src/shared/types.js'
 
 const execFileAsync = promisify(execFile)
 
 type AgentReachDoctorChannel = {
+  id?: string
   name?: string
   platform?: string
   status?: string
+  message?: string
   backend?: string
   current_backend?: string
+  active_backend?: string | null
+  backends?: string[]
   login?: string
   fix?: string
   hint?: string
@@ -20,7 +24,7 @@ type AgentReachDoctorChannel = {
 
 type AgentReachDoctor = {
   channels?: AgentReachDoctorChannel[] | Record<string, AgentReachDoctorChannel>
-}
+} & Record<string, AgentReachDoctorChannel | AgentReachDoctorChannel[] | Record<string, AgentReachDoctorChannel> | undefined>
 
 const platformLabels: Record<Platform, string> = {
   github: 'GitHub',
@@ -44,23 +48,46 @@ const platformHints: Record<Platform, string> = {
   web: '网页读取可使用 Jina Reader；全网搜索建议配置 Exa。',
 }
 
-const platformSetupCommands: Record<Platform, string> = {
-  github: 'gh auth login',
-  reddit: 'agent-reach doctor --json  # 按 Reddit 修复建议配置 OpenCLI 或 rdt-cli Cookie',
-  x: 'agent-reach doctor --json  # 按 X/Twitter 修复建议配置浏览器登录态',
-  xiaohongshu: 'agent-reach doctor --json  # 按小红书修复建议配置 OpenCLI 浏览器登录态',
-  bilibili: 'agent-reach doctor --json  # B站搜索通常可匿名，字幕按 doctor 建议补配置',
-  v2ex: 'agent-reach doctor --json  # V2EX 无需登录',
-  rss: 'agent-reach doctor --json  # RSS 无需登录',
-  web: 'agent-reach doctor --json  # 全网搜索需要 Exa/mcporter 可用',
+const platformSetupGuides: Record<Platform, string> = {
+  github: 'GitHub 公开数据可匿名读取；如需更高速率，请完成本机 GitHub CLI 登录。',
+  reddit: '优先复用本机浏览器登录态；服务器场景可输入 Reddit Cookie，后端由 Agent-Reach 自动选择。',
+  x: '输入浏览器来源或 Twitter/X Cookie，必要时补充代理；后端由 Agent-Reach 自动选择。',
+  xiaohongshu: '优先复用浏览器登录态；也可输入小红书 Cookie，后端由 Agent-Reach 自动选择。',
+  bilibili: '搜索通常匿名可用；如需字幕或会员态内容，可输入浏览器来源或 Cookie 后验证。',
+  v2ex: '无需登录；直接运行验证即可确认公开 API 可用。',
+  rss: '无需登录；在需求雷达填写 RSS URL 后运行采集。',
+  web: '网页读取可直接验证；全网搜索可补充代理，工具链由 Agent-Reach 自动选择。',
 }
 
-const normalizeStatus = (status = ''): SourceAccount['diagnosticStatus'] => {
+const platformConfigKeys: Record<Platform, { cookie?: string }> = {
+  github: {},
+  reddit: { cookie: 'reddit-cookies' },
+  x: { cookie: 'twitter-cookies' },
+  xiaohongshu: { cookie: 'xiaohongshu-cookies' },
+  bilibili: { cookie: 'bilibili-cookies' },
+  v2ex: {},
+  rss: {},
+  web: {},
+}
+
+const normalizeStatus = (status = '', message = ''): SourceAccount['diagnosticStatus'] => {
   const lower = status.toLowerCase()
-  if (lower.includes('ok') || lower.includes('available') || lower.includes('pass') || lower.includes('success')) return 'available'
-  if (lower.includes('login') || lower.includes('auth') || lower.includes('cookie')) return 'needs_login'
-  if (lower.includes('install') || lower.includes('missing')) return 'needs_install'
-  if (lower.includes('rate') || lower.includes('limit') || lower.includes('429')) return 'rate_limited'
+  const detail = `${status} ${message}`.toLowerCase()
+  if (lower === 'ok' || lower === 'available' || lower === 'pass' || lower === 'success') return 'available'
+  if (detail.includes('rate') || detail.includes('limit') || detail.includes('429') || detail.includes('限流')) return 'rate_limited'
+  if (
+    detail.includes('install') ||
+    detail.includes('missing') ||
+    detail.includes('not found') ||
+    message.includes('未安装') ||
+    message.includes('需要 mcporter') ||
+    message.includes('需要：') ||
+    lower === 'off'
+  ) {
+    return 'needs_install'
+  }
+  if (detail.includes('login') || detail.includes('auth') || detail.includes('cookie') || message.includes('登录') || message.includes('未配置')) return 'needs_login'
+  if (lower === 'unknown') return 'unknown'
   return 'failed'
 }
 
@@ -73,6 +100,13 @@ type AgentReachCommand = {
   command: string
   argsPrefix: string[]
   label: string
+}
+
+type InstallStep = {
+  command: string
+  args: string[]
+  label: string
+  timeout: number
 }
 
 export class AgentReachService {
@@ -102,12 +136,13 @@ export class AgentReachService {
     if (bundledCommand) {
       commandLog.push(`检测到内置 Agent-Reach runtime：${bundledCommand.label}`)
       const installed = await this.commandSucceeds(bundledCommand.command, [...bundledCommand.argsPrefix, '--version'], commandLog, 15_000)
+      if (installed) await this.installBundledBackends(bundledCommand, commandLog)
       const doctorOk = installed ? await this.commandSucceeds(bundledCommand.command, [...bundledCommand.argsPrefix, 'doctor', '--json'], commandLog, 30_000) : false
       return {
         installed,
         doctorOk,
         commandLog,
-        message: doctorOk ? '内置 Agent-Reach runtime 可用，doctor 检查通过。' : '内置 Agent-Reach runtime 存在，但 doctor 未完全通过，请按平台修复建议配置登录态。',
+        message: doctorOk ? '内置 Agent-Reach runtime 可用，已准备 OpenCLI 通用底层并完成 doctor。' : '内置 Agent-Reach runtime 存在，已尝试准备 OpenCLI；平台专属工具请按操作栏提示处理。',
       }
     }
 
@@ -138,15 +173,126 @@ export class AgentReachService {
       }
     }
 
-    commandLog.push('开始执行 agent-reach install --env=auto。')
-    await this.commandSucceeds('agent-reach', ['install', '--env=auto'], commandLog, 180_000)
+    await this.installBundledBackends({ command: 'agent-reach', argsPrefix: [], label: 'system PATH' }, commandLog)
     const doctorOk = await this.commandSucceeds('agent-reach', ['doctor', '--json'], commandLog, 30_000)
 
     return {
       installed,
       doctorOk,
       commandLog,
-      message: doctorOk ? 'Agent-Reach 安装完成，doctor 检查通过。' : 'Agent-Reach 已安装，但 doctor 未完全通过，请按平台修复建议继续配置登录态。',
+      message: doctorOk ? 'Agent-Reach 安装完成，已准备 OpenCLI 通用底层并完成 doctor。' : 'Agent-Reach 已安装，已尝试准备 OpenCLI；平台专属工具请按操作栏提示继续处理。',
+    }
+  }
+
+  async configure(input: AgentReachConfigInput): Promise<AgentReachInstallResult> {
+    const commandLog: string[] = []
+    commandLog.push(`开始自动配置 ${platformLabels[input.platform]}。`)
+
+    const command = this.resolveAgentReachCommand(commandLog)
+    const installed = Boolean(command) && (await this.commandSucceeds(command.command, [...command.argsPrefix, '--version'], commandLog, 15_000))
+    if (!command || !installed) {
+      return {
+        installed: false,
+        doctorOk: false,
+        commandLog,
+        message: '未检测到可用 Agent-Reach runtime，请先检测/修复 runtime。',
+      }
+    }
+
+    const operations: Array<{ args: string[]; displayArgs: string[]; redactedValues?: string[] }> = []
+    const keys = platformConfigKeys[input.platform]
+    const browser = input.browser?.trim()
+    const cookie = input.cookie?.trim()
+    const proxy = input.proxy?.trim()
+    const groqKey = input.groqKey?.trim()
+
+    if (browser) {
+      operations.push({
+        args: ['configure', '--from-browser', browser],
+        displayArgs: ['configure', '--from-browser', browser],
+      })
+    }
+
+    if (cookie && keys.cookie) {
+      operations.push({
+        args: ['configure', keys.cookie, cookie],
+        displayArgs: ['configure', keys.cookie, cookie],
+      })
+    }
+
+    if (proxy) {
+      operations.push({
+        args: ['configure', 'proxy', proxy],
+        displayArgs: ['configure', 'proxy', proxy],
+      })
+    }
+
+    if (groqKey) {
+      operations.push({
+        args: ['configure', 'groq-key', groqKey],
+        displayArgs: ['configure', 'groq-key', groqKey],
+      })
+    }
+
+    if (operations.length === 0) {
+      commandLog.push('未收到可写入的配置项，仅运行 doctor 验证当前状态。')
+    }
+
+    let configured = true
+    for (const operation of operations) {
+      configured =
+        (await this.commandSucceeds(
+          command.command,
+          [...command.argsPrefix, ...operation.args],
+          commandLog,
+          60_000,
+          [...command.argsPrefix, ...operation.displayArgs],
+          operation.redactedValues,
+        )) && configured
+    }
+
+    const doctorOk = await this.commandSucceeds(command.command, [...command.argsPrefix, 'doctor', '--json'], commandLog, 30_000)
+
+    return {
+      installed,
+      doctorOk,
+      commandLog,
+      message: configured
+        ? doctorOk
+          ? `${platformLabels[input.platform]} 配置已写入 Agent-Reach，本次 doctor 检查通过。`
+          : `${platformLabels[input.platform]} 配置已写入 Agent-Reach，但 doctor 仍有修复建议。`
+        : `${platformLabels[input.platform]} 部分配置未写入，请查看日志并按修复建议调整输入。`,
+    }
+  }
+
+  async installPlatform(input: AgentReachPlatformInstallInput): Promise<AgentReachInstallResult & { accounts: SourceAccount[] }> {
+    const commandLog: string[] = []
+    const fallback = this.defaultAccounts('agent-reach doctor 未执行，使用本地能力预检')
+    commandLog.push(`开始安装 ${platformLabels[input.platform]} 平台后端。`)
+
+    const command = this.resolveAgentReachCommand(commandLog)
+    const installed = Boolean(command) && (await this.commandSucceeds(command.command, [...command.argsPrefix, '--version'], commandLog, 15_000))
+    if (!command || !installed) {
+      const accounts = this.accountsWithDoctorError(fallback, '未找到可用 Agent-Reach runtime')
+      return {
+        installed: false,
+        doctorOk: false,
+        commandLog,
+        accounts,
+        message: '未检测到可用 Agent-Reach runtime，请先检测/修复 runtime。',
+      }
+    }
+
+    const installOk = await this.installPlatformBackend(input.platform, commandLog)
+    const doctorResult = await this.runDoctorForInstall(command, commandLog, fallback)
+    return {
+      installed,
+      doctorOk: doctorResult.accounts.some((account) => account.diagnosticStatus === 'available'),
+      commandLog,
+      accounts: doctorResult.accounts,
+      message: installOk
+        ? `${platformLabels[input.platform]} 平台工具安装流程已执行，并已重新运行 doctor。`
+        : `${platformLabels[input.platform]} 平台工具未能自动安装，请查看日志或改用登录态配置。`,
     }
   }
 
@@ -155,35 +301,70 @@ export class AgentReachService {
 
     try {
       const { stdout } = await this.runAgentReach(['doctor', '--json'], 20_000)
-      const parsed = JSON.parse(stdout) as AgentReachDoctor
-      const channels = Array.isArray(parsed.channels) ? parsed.channels : Object.entries(parsed.channels ?? {}).map(([name, value]) => ({ name, ...value }))
-      if (channels.length === 0) return fallback
-
-      return fallback.map((account) => {
-        const channel = channels.find((item) => this.matchesPlatform(account.platform, item.name ?? item.platform ?? ''))
-        if (!channel) return account
-        const diagnosticStatus = normalizeStatus(channel.status)
-        return {
-          ...account,
-          diagnosticStatus,
-          loginStatus: diagnosticStatus === 'needs_login' ? 'missing' : diagnosticStatus === 'available' ? account.loginStatus : 'anonymous',
-          currentBackend: channel.backend ?? channel.current_backend ?? account.currentBackend,
-          lastCheckedAt: new Date().toISOString(),
-          fixHint: channel.fix ?? channel.hint ?? platformHints[account.platform],
-        }
-      })
+      return this.accountsFromDoctorOutput(stdout, fallback)
     } catch (error) {
       const message = error instanceof Error ? error.message : '未知错误'
-      return fallback.map((account) =>
-        account.platform === 'github' || account.platform === 'rss' || account.platform === 'v2ex' || account.platform === 'web'
-          ? account
-          : {
-              ...account,
-              diagnosticStatus: 'needs_install',
-              lastCheckedAt: new Date().toISOString(),
-              fixHint: `未检测到 Agent-Reach：${message}`,
-            },
-      )
+      return this.accountsWithDoctorError(fallback, message)
+    }
+  }
+
+  async doctorWithLog(): Promise<AgentReachInstallResult & { accounts: SourceAccount[] }> {
+    const commandLog: string[] = []
+    const fallback = this.defaultAccounts('agent-reach doctor 未执行，使用本地能力预检')
+    const command = this.resolveAgentReachCommand(commandLog)
+    const installed = Boolean(command) && (await this.commandSucceeds(command.command, [...command.argsPrefix, '--version'], commandLog, 15_000))
+
+    if (!command || !installed) {
+      const accounts = this.accountsWithDoctorError(fallback, '未找到可用 Agent-Reach runtime')
+      return {
+        installed: false,
+        doctorOk: false,
+        commandLog,
+        accounts,
+        message: '未检测到可用 Agent-Reach runtime，请先检测/修复 runtime。',
+      }
+    }
+
+    const args = [...command.argsPrefix, 'doctor', '--json']
+    const printable = `${command.command} ${args.join(' ')}`
+    commandLog.push('开始运行 Agent-Reach doctor。')
+    commandLog.push(`$ ${printable}`)
+
+    try {
+      const { stdout, stderr } = await execFileAsync(command.command, args, {
+        timeout: 30_000,
+        shell: process.platform === 'win32',
+        windowsHide: true,
+        env: this.buildRuntimeEnv(command),
+      })
+      if (stdout.trim()) commandLog.push(stdout.trim())
+      if (stderr.trim()) commandLog.push(stderr.trim())
+      const accounts = this.accountsFromDoctorOutput(stdout, fallback)
+      const availableCount = accounts.filter((account) => account.diagnosticStatus === 'available').length
+      return {
+        installed,
+        doctorOk: accounts.some((account) => account.diagnosticStatus === 'available'),
+        commandLog,
+        accounts,
+        message: `doctor 完成：${availableCount}/${accounts.length} 个平台可用。`,
+      }
+    } catch (error) {
+      const detail =
+        error && typeof error === 'object'
+          ? [String((error as { message?: unknown }).message ?? ''), String((error as { stdout?: unknown }).stdout ?? ''), String((error as { stderr?: unknown }).stderr ?? '')]
+              .filter((item) => item.trim().length > 0)
+              .join('\n')
+          : String(error)
+      commandLog.push(`命令失败：${printable}`)
+      if (detail.trim()) commandLog.push(detail.trim())
+      const accounts = this.accountsWithDoctorError(fallback, detail || 'doctor 运行失败')
+      return {
+        installed,
+        doctorOk: false,
+        commandLog,
+        accounts,
+        message: 'doctor 运行失败，请查看过程日志。',
+      }
     }
   }
 
@@ -205,20 +386,16 @@ export class AgentReachService {
   }
 
   private defaultAccounts(detail: string): SourceAccount[] {
-    const checkedAt = new Date().toISOString()
-    return (Object.keys(platformLabels) as Platform[]).map((platform) => {
-      const publicPlatform = platform === 'github' || platform === 'rss' || platform === 'v2ex' || platform === 'web' || platform === 'bilibili'
-      return {
-        id: platform,
-        platform,
-        displayName: platformLabels[platform],
-        diagnosticStatus: publicPlatform ? 'available' : 'needs_login',
-        loginStatus: publicPlatform ? 'anonymous' : 'missing',
-        currentBackend: platform === 'github' ? 'gh CLI / GitHub REST' : platform === 'rss' ? 'RSS parser' : 'Agent-Reach route',
-        lastCheckedAt: checkedAt,
-        fixHint: publicPlatform ? platformHints[platform] : `${platformHints[platform]} ${detail}`,
-      }
-    })
+    return (Object.keys(platformLabels) as Platform[]).map((platform) => ({
+      id: platform,
+      platform,
+      displayName: platformLabels[platform],
+      diagnosticStatus: 'unknown',
+      loginStatus: 'missing',
+      currentBackend: 'Agent-Reach doctor',
+      lastCheckedAt: null,
+      fixHint: detail,
+    }))
   }
 
   private matchesPlatform(platform: Platform, value: string) {
@@ -226,7 +403,56 @@ export class AgentReachService {
     if (platform === 'x') return lower.includes('twitter') || lower === 'x'
     if (platform === 'xiaohongshu') return lower.includes('xiao') || lower.includes('redbook') || lower.includes('小红书')
     if (platform === 'bilibili') return lower.includes('bili') || lower.includes('b站')
+    if (platform === 'web') return lower === 'web' || lower.includes('jina') || lower.includes('网页')
     return lower.includes(platform)
+  }
+
+  private doctorChannels(parsed: AgentReachDoctor): AgentReachDoctorChannel[] {
+    if (Array.isArray(parsed.channels)) return parsed.channels
+    if (parsed.channels && typeof parsed.channels === 'object') {
+      return Object.entries(parsed.channels).map(([id, value]) => ({ id, ...value }))
+    }
+
+    return Object.entries(parsed)
+      .filter(([id, value]) => id !== 'channels' && value && typeof value === 'object' && !Array.isArray(value) && 'status' in value)
+      .map(([id, value]) => ({ id, ...(value as AgentReachDoctorChannel) }))
+  }
+
+  private accountsFromDoctorOutput(stdout: string, fallback: SourceAccount[]): SourceAccount[] {
+    const parsed = JSON.parse(stdout) as AgentReachDoctor
+    const channels = this.doctorChannels(parsed)
+    if (channels.length === 0) return fallback
+
+    return fallback.map((account) => {
+      const channel = channels.find((item) => this.matchesPlatform(account.platform, item.id ?? '') || this.matchesPlatform(account.platform, item.name ?? item.platform ?? ''))
+      if (!channel) {
+        return {
+          ...account,
+          diagnosticStatus: 'failed' as const,
+          lastCheckedAt: new Date().toISOString(),
+          fixHint: `agent-reach doctor 未返回 ${platformLabels[account.platform]} 状态。`,
+        }
+      }
+      const diagnosticStatus = normalizeStatus(channel.status, channel.message ?? channel.fix ?? channel.hint ?? '')
+      return {
+        ...account,
+        diagnosticStatus,
+        loginStatus: diagnosticStatus === 'available' ? 'anonymous' : 'missing',
+        currentBackend: channel.active_backend ?? channel.backend ?? channel.current_backend ?? channel.backends?.join(' / ') ?? 'Agent-Reach doctor',
+        lastCheckedAt: new Date().toISOString(),
+        fixHint: channel.message ?? channel.fix ?? channel.hint ?? platformHints[account.platform],
+      }
+    })
+  }
+
+  private accountsWithDoctorError(fallback: SourceAccount[], message: string): SourceAccount[] {
+    return fallback.map((account) => ({
+      ...account,
+      diagnosticStatus: 'needs_install' as const,
+      loginStatus: 'missing' as const,
+      lastCheckedAt: new Date().toISOString(),
+      fixHint: `未检测到 Agent-Reach doctor 结果：${message}`,
+    }))
   }
 
   private async runAgentReach(args: string[], timeout: number) {
@@ -282,13 +508,186 @@ export class AgentReachService {
 
   private buildRuntimeEnv(command: AgentReachCommand) {
     const runtimeRoot = this.runtimeRoots().find((root) => command.label.startsWith(root))
-    if (!runtimeRoot) return process.env
+    const runtimePaths = runtimeRoot ? [runtimeRoot, path.join(runtimeRoot, 'python'), path.join(runtimeRoot, 'python', 'Scripts')] : []
+    const extraPaths = [...runtimePaths, ...this.windowsToolPaths(), ...this.installedEnvironmentPaths()].filter(Boolean)
 
-    const pythonRoot = path.join(runtimeRoot, 'python')
-    const scriptsRoot = path.join(pythonRoot, 'Scripts')
     return {
       ...process.env,
-      PATH: [runtimeRoot, pythonRoot, scriptsRoot, process.env.PATH ?? ''].join(path.delimiter),
+      PATH: [...new Set([...extraPaths, process.env.PATH ?? ''])].join(path.delimiter),
+    }
+  }
+
+  private windowsToolPaths() {
+    if (process.platform !== 'win32') return []
+
+    const localAppData = process.env.LOCALAPPDATA ?? ''
+    const appData = process.env.APPDATA ?? ''
+    const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files'
+    const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)'
+    const userProfile = process.env.USERPROFILE ?? ''
+
+    return [
+      path.join(programFiles, 'GitHub CLI'),
+      path.join(programFilesX86, 'GitHub CLI'),
+      localAppData ? path.join(localAppData, 'Programs', 'GitHub CLI') : '',
+      appData ? path.join(appData, 'npm') : '',
+      localAppData ? path.join(localAppData, 'Programs', 'Python', 'Python312', 'Scripts') : '',
+      localAppData ? path.join(localAppData, 'Programs', 'Python', 'Python311', 'Scripts') : '',
+      localAppData ? path.join(localAppData, 'Microsoft', 'WindowsApps') : '',
+      userProfile ? path.join(userProfile, '.local', 'bin') : '',
+      userProfile ? path.join(userProfile, '.cargo', 'bin') : '',
+    ].filter((item) => item && fs.existsSync(item))
+  }
+
+  private installedEnvironmentPaths() {
+    if (process.platform !== 'win32') return []
+
+    const paths = new Set<string>()
+    for (const scope of ['User', 'Machine'] as const) {
+      const value = this.readWindowsPath(scope)
+      for (const item of value
+        .split(';')
+        .map((entry: string) => entry.trim())
+        .filter(Boolean)) {
+        const expanded = this.expandWindowsEnvVars(item)
+        if (expanded && fs.existsSync(expanded)) paths.add(expanded)
+      }
+    }
+    return [...paths]
+  }
+
+  private readWindowsPath(scope: 'User' | 'Machine') {
+    const key =
+      scope === 'User'
+        ? 'HKCU\\Environment'
+        : 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'
+
+    try {
+      const stdout = execFileSync('reg', ['query', key, '/v', 'Path'], { windowsHide: true, encoding: 'utf8' })
+      const line = stdout
+        .split(/\r?\n/)
+        .map((item: string) => item.trim())
+        .find((item: string) => item.toLowerCase().startsWith('path '))
+      return line?.replace(/^Path\s+REG_\w+\s+/i, '') ?? ''
+    } catch {
+      return ''
+    }
+  }
+
+  private expandWindowsEnvVars(value: string) {
+    return value.replace(/%([^%]+)%/g, (_match, name: string) => process.env[name] ?? process.env[name.toUpperCase()] ?? '')
+  }
+
+  private async installBundledBackends(command: AgentReachCommand, commandLog: string[]) {
+    await this.installOpenCliPackage(commandLog)
+    commandLog.push('开始执行 agent-reach install --env=auto --channels opencli，仅准备通用底层后端。')
+    return this.commandSucceeds(command.command, [...command.argsPrefix, 'install', '--env=auto', '--channels', 'opencli'], commandLog, 600_000)
+  }
+
+  private async installOpenCliPackage(commandLog: string[]) {
+    const candidates = process.platform === 'win32' ? ['npm.cmd', 'npm'] : ['npm']
+    for (const candidate of candidates) {
+      commandLog.push(`尝试安装 OpenCLI npm 包：${candidate} install -g @jackwener/opencli`)
+      if (await this.commandSucceeds(candidate, ['install', '-g', '@jackwener/opencli'], commandLog, 300_000)) return true
+    }
+    commandLog.push('未能通过 npm 安装 OpenCLI；请确认已安装 Node.js LTS 和 npm。')
+    return false
+  }
+
+  private async installPlatformBackend(platform: Platform, commandLog: string[]) {
+    if (platform === 'github') {
+      return this.runInstallSteps([{ command: 'winget', args: ['install', '--id', 'GitHub.cli', '-e'], label: '安装 GitHub CLI', timeout: 300_000 }], commandLog)
+    }
+
+    if (platform === 'x') {
+      return this.runAnyInstallStep(
+        [
+          { command: 'pipx', args: ['install', 'twitter-cli'], label: '通过 pipx 安装 twitter-cli', timeout: 300_000 },
+          { command: 'uv', args: ['tool', 'install', 'twitter-cli'], label: '通过 uv 安装 twitter-cli', timeout: 300_000 },
+        ],
+        commandLog,
+      )
+    }
+
+    if (platform === 'reddit') {
+      return this.runInstallSteps(
+        [
+          {
+            command: 'pipx',
+            args: ['install', 'git+https://github.com/public-clis/rdt-cli.git@5e4fb3720d5c174e976cd425ccc3b879d52cac66'],
+            label: '安装 Reddit rdt-cli 备用后端',
+            timeout: 300_000,
+          },
+        ],
+        commandLog,
+      )
+    }
+
+    if (platform === 'bilibili') {
+      return this.runInstallSteps([{ command: 'pipx', args: ['install', 'bilibili-cli'], label: '安装 B站 bilibili-cli 后端', timeout: 300_000 }], commandLog)
+    }
+
+    if (platform === 'web') {
+      return this.runInstallSteps(
+        [
+          { command: 'npm', args: ['install', '-g', 'mcporter'], label: '安装 mcporter', timeout: 300_000 },
+          { command: 'mcporter', args: ['config', 'add', 'exa', 'https://mcp.exa.ai/mcp'], label: '配置 Exa MCP', timeout: 60_000 },
+        ],
+        commandLog,
+      )
+    }
+
+    if (platform === 'xiaohongshu') {
+      commandLog.push('小红书桌面后端使用安装包内置 OpenCLI；请完成浏览器登录态配置后运行 doctor。')
+      return true
+    }
+
+    commandLog.push(`${platformLabels[platform]} 无需安装平台专属工具。`)
+    return true
+  }
+
+  private async runInstallSteps(steps: InstallStep[], commandLog: string[]) {
+    let ok = true
+    for (const step of steps) {
+      commandLog.push(step.label)
+      ok = (await this.commandSucceeds(step.command, step.args, commandLog, step.timeout)) && ok
+    }
+    return ok
+  }
+
+  private async runAnyInstallStep(steps: InstallStep[], commandLog: string[]) {
+    for (const step of steps) {
+      commandLog.push(step.label)
+      if (await this.commandSucceeds(step.command, step.args, commandLog, step.timeout)) return true
+    }
+    return false
+  }
+
+  private async runDoctorForInstall(command: AgentReachCommand, commandLog: string[], fallback: SourceAccount[]) {
+    const args = [...command.argsPrefix, 'doctor', '--json']
+    const printable = `${command.command} ${args.join(' ')}`
+    commandLog.push('平台工具安装后运行 Agent-Reach doctor。')
+    commandLog.push(`$ ${printable}`)
+    try {
+      const { stdout, stderr } = await execFileAsync(command.command, args, {
+        timeout: 30_000,
+        shell: process.platform === 'win32',
+        windowsHide: true,
+        env: this.buildRuntimeEnv(command),
+      })
+      if (stdout.trim()) commandLog.push(stdout.trim())
+      if (stderr.trim()) commandLog.push(stderr.trim())
+      return { accounts: this.accountsFromDoctorOutput(stdout, fallback) }
+    } catch (error) {
+      const detail =
+        error && typeof error === 'object'
+          ? [String((error as { message?: unknown }).message ?? ''), String((error as { stdout?: unknown }).stdout ?? ''), String((error as { stderr?: unknown }).stderr ?? '')]
+              .filter((item) => item.trim().length > 0)
+              .join('\n')
+          : String(error)
+      commandLog.push(`命令失败：${printable}`)
+      if (detail.trim()) commandLog.push(detail.trim())
+      return { accounts: this.accountsWithDoctorError(fallback, detail || 'doctor 运行失败') }
     }
   }
 
@@ -311,8 +710,8 @@ export class AgentReachService {
     return false
   }
 
-  private async commandSucceeds(command: string, args: string[], commandLog: string[], timeout: number) {
-    const printable = `${command} ${args.join(' ')}`
+  private async commandSucceeds(command: string, args: string[], commandLog: string[], timeout: number, displayArgs = args, redactedValues: string[] = []) {
+    const printable = `${command} ${displayArgs.join(' ')}`
     commandLog.push(`$ ${printable}`)
     try {
       const { stdout, stderr } = await execFileAsync(command, args, {
@@ -332,7 +731,8 @@ export class AgentReachService {
               .join('\n')
           : String(error)
       commandLog.push(`命令失败：${printable}`)
-      if (detail.trim()) commandLog.push(detail.trim())
+      const redactedDetail = redactedValues.reduce((text, value) => text.replaceAll(value, '<已隐藏>'), detail)
+      if (redactedDetail.trim()) commandLog.push(redactedDetail.trim())
       return false
     }
   }
@@ -466,10 +866,10 @@ export class AgentReachService {
       const account = accounts.find((item) => item.platform === platform)
       const routeSummary = [
         'DemandBoard 调用链路：',
-        '1. 执行 agent-reach doctor --json 获取平台可用性和当前后端。',
-        `2. 当前 ${platformLabels[platform]} 后端：${account?.currentBackend ?? '未识别'}。`,
-        '3. 若 doctor 返回 available，后续 adapter 会调用该后端对应的上游 CLI/工具读取搜索结果。',
-        '4. 若返回 needs_login/needs_install，本条结果作为可操作修复项进入证据池，不读取平台内容。',
+        '1. 执行 agent-reach doctor --json 获取平台可用性。',
+        `2. 当前 ${platformLabels[platform]} 状态：${account?.diagnosticStatus ?? 'unknown'}。`,
+        '3. 若 doctor 返回 available，后续 adapter 会交由 Agent-Reach 已安装的工具读取搜索结果。',
+        '4. 若返回 needs_login/needs_install/failed，本条结果作为可操作修复项进入证据池，不读取平台内容。',
       ].join('\n')
 
       return {
@@ -482,15 +882,15 @@ export class AgentReachService {
           account?.diagnosticStatus === 'available'
             ? `${platformLabels[platform]} 已通过 Agent-Reach 路由`
             : `${platformLabels[platform]} 需要先配置登录态或后端`,
-        body: `${routeSummary}\n\n配置命令：${platformSetupCommands[platform]}\n修复建议：${account?.fixHint ?? platformHints[platform]}`,
+        body: `${routeSummary}\n\n配置说明：${platformSetupGuides[platform]}\n修复建议：${account?.fixHint ?? platformHints[platform]}`,
         author: 'Agent-Reach',
         heatScore: account?.diagnosticStatus === 'available' ? 20 : 0,
-        commentSummary: `doctor=${account?.diagnosticStatus ?? 'unknown'} / backend=${account?.currentBackend ?? 'unknown'}`,
+        commentSummary: `doctor=${account?.diagnosticStatus ?? 'unknown'}`,
         rawJson: {
           platform,
           source: 'agent-reach-route',
           command: 'agent-reach doctor --json',
-          setupCommand: platformSetupCommands[platform],
+          setupGuide: platformSetupGuides[platform],
           account,
           note: 'Agent-Reach 是能力层，DemandBoard 先用 doctor 选择后端，再由平台 adapter 调上游工具。',
         },

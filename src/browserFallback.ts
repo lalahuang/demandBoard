@@ -1,18 +1,24 @@
 import { modules } from './data'
+import type { ModuleKey } from './data'
 import type { DashboardSummary, DemandItem, RawItem, SourceAccount, SourceRule } from './shared/types'
 
 const timestamp = new Date().toISOString()
+const moduleByKey = (key: ModuleKey) => modules.find((module) => module.key === key) ?? modules[0]
 
 export const createBrowserSummary = (): DashboardSummary => {
-  const accounts: SourceAccount[] = modules[0].rows.map((row) => ({
+  const diagnosticsModule = moduleByKey('diagnostics')
+  const intakeModule = moduleByKey('intake')
+  const roadmapModule = moduleByKey('roadmap')
+
+  const accounts: SourceAccount[] = diagnosticsModule.rows.map((row) => ({
     id: row.name.toLowerCase(),
     platform: row.name === 'GitHub' ? 'github' : row.name === '全网搜索' ? 'web' : row.name === '小红书' ? 'xiaohongshu' : 'x',
     displayName: row.name,
-    diagnosticStatus: row.tone === 'ok' ? 'available' : row.tone === 'warn' ? 'rate_limited' : 'failed',
-    loginStatus: row.status.includes('登录') ? 'authenticated' : 'anonymous',
-    currentBackend: row.source,
-    lastCheckedAt: timestamp,
-    fixHint: row.action,
+    diagnosticStatus: 'unknown',
+    loginStatus: 'missing',
+    currentBackend: 'Agent-Reach doctor',
+    lastCheckedAt: null,
+    fixHint: '浏览器预览模式无法运行 Agent-Reach doctor，请使用桌面端。',
   }))
 
   const sources: SourceRule[] = [
@@ -35,7 +41,7 @@ export const createBrowserSummary = (): DashboardSummary => {
     },
   ]
 
-  const rawItems: RawItem[] = modules[4].evidence.map((item, index) => ({
+  const rawItems: RawItem[] = intakeModule.evidence.map((item, index) => ({
     id: `browser-raw-${index}`,
     sourceId: sources[0].id,
     jobId: null,
@@ -52,7 +58,7 @@ export const createBrowserSummary = (): DashboardSummary => {
     linkedDemandId: index < 2 ? 'browser-demand-1' : null,
   }))
 
-  const demands: DemandItem[] = modules[6].rows.map((row, index) => ({
+  const demands: DemandItem[] = roadmapModule.rows.map((row, index) => ({
     id: index === 0 ? 'browser-demand-1' : `browser-demand-${index + 1}`,
     title: row.name,
     problem: `${row.name} 的用户证据已进入需求池。`,

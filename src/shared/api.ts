@@ -1,5 +1,8 @@
 import type {
+  AgentReachConfigInput,
   AgentReachInstallResult,
+  AgentReachPlatformInstallInput,
+  AgentReachRunResult,
   AnalysisInput,
   AnalysisReport,
   CollectionJob,
@@ -26,6 +29,9 @@ export type DemandBoardApi = {
   getDashboard(): Promise<DashboardSummary>
   checkAgentReach(): Promise<AgentReachInstallResult>
   installAgentReach(): Promise<AgentReachInstallResult>
+  installAgentReachPlatform(input: AgentReachPlatformInstallInput): Promise<AgentReachRunResult>
+  configureAgentReach(input: AgentReachConfigInput): Promise<AgentReachInstallResult>
+  runAgentReachDoctor(): Promise<AgentReachRunResult>
   runDiagnostics(): Promise<DashboardSummary>
   createSource(input: CreateSourceInput): Promise<SourceRule>
   updateSourceStatus(id: string, status: SourceRule['status']): Promise<SourceRule>

@@ -85,6 +85,21 @@ function Add-PythonScriptsToPath {
   }
 }
 
+function Install-OpenCliPackage {
+  $npmCandidates = @("npm.cmd", "npm")
+  foreach ($candidate in $npmCandidates) {
+    $command = Get-Command $candidate -ErrorAction SilentlyContinue
+    if ($command) {
+      if (Invoke-LoggedCommand -FilePath $command.Source -Arguments @("install", "-g", "@jackwener/opencli") -TimeoutMs 300000) {
+        return $true
+      }
+    }
+  }
+
+  Write-InstallLog "OpenCLI npm package was not installed. Node.js LTS/npm is required for OpenCLI."
+  return $false
+}
+
 function Test-AgentReach {
   Add-PythonScriptsToPath
   return Invoke-LoggedCommand -FilePath "agent-reach" -Arguments @("--version") -TimeoutMs 20000
@@ -120,8 +135,11 @@ if (Test-AgentReach) {
   }
 }
 
-Write-InstallLog "Running agent-reach install --env=auto."
-[void](Invoke-LoggedCommand -FilePath "agent-reach" -Arguments @("install", "--env=auto") -TimeoutMs 600000)
+Write-InstallLog "Installing OpenCLI npm package for bundled common backends."
+[void](Install-OpenCliPackage)
+
+Write-InstallLog "Running agent-reach install --env=auto --channels opencli for bundled common backends."
+[void](Invoke-LoggedCommand -FilePath "agent-reach" -Arguments @("install", "--env=auto", "--channels", "opencli") -TimeoutMs 600000)
 
 Write-InstallLog "Running agent-reach doctor --json."
 [void](Invoke-LoggedCommand -FilePath "agent-reach" -Arguments @("doctor", "--json") -TimeoutMs 60000)
